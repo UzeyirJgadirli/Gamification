@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AcePoker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+  <div class="waterfall-col waterfall-left" aria-hidden="true">
+    <div class="waterfall-track">
+      <span>GAMBLE GAMBLE GAMBLE GAMBLE GAMBLE</span>
+      <span>GAMBLE GAMBLE GAMBLE GAMBLE GAMBLE</span>
+    </div>
+  </div>
+  <div class="waterfall-col waterfall-right" aria-hidden="true">
+    <div class="waterfall-track reverse">
+      <span>GAMBLE GAMBLE GAMBLE GAMBLE GAMBLE</span>
+      <span>GAMBLE GAMBLE GAMBLE GAMBLE GAMBLE</span>
+    </div>
+  </div>
+
+  <nav class="topbar">
+    <div class="brand">
+      <img src="img/logo.png" alt="AcePoker" class="logo-img">
+      <span data-i18n="title">AcePoker</span>
+    </div>
+    <div class="topbar-actions">
+      <label class="toggle"><input type="checkbox" id="soundToggle" checked><span data-i18n="sound">Sound</span></label>
+      <select id="langSelect" onchange="setLang(this.value)">
+        <option value="en">EN</option>
+        <option value="ru">RU</option>
+        <option value="az">AZ</option>
+      </select>
+    </div>
+  </nav>
+
+  <div id="lobby" class="screen">
+    <section class="hero">
+      <img src="img/logo.png" alt="AcePoker">
+      <h1 data-i18n="title">AcePoker</h1>
+      <p class="tagline" data-i18n="tagline">Multiplayer poker rooms</p>
+    </section>
+
+    <section class="card-panel hints-panel">
+      <h2 data-i18n="hintsTitle">Tips</h2>
+      <ul class="hints-list">
+        <li data-i18n="howToPlay">How to play</li>
+        <li data-i18n="hintLobby">Lobby hint</li>
+        <li data-i18n="hintQuickMatch">Quick match</li>
+        <li data-i18n="hintOpenRooms">Open rooms</li>
+      </ul>
+    </section>
+
+    <section class="card-panel match-panel">
+      <h2 data-i18n="quickMatch">Quick Match</h2>
+      <p class="hint" data-i18n="quickMatchHint">Join a random open table or wait for an opponent</p>
+      <button class="btn primary lg" onclick="quickMatch()" data-i18n="findGame">Find game</button>
+    </section>
+
+    <section class="card-panel">
+      <div class="panel-head">
+        <h2 data-i18n="openRooms">Open rooms</h2>
+        <button class="btn ghost sm" onclick="loadOpenRooms()" data-i18n="refresh">Refresh</button>
+      </div>
+      <div id="openRoomList" class="room-list"></div>
+    </section>
+
+    <div class="grid">
+      <section class="card-panel">
+        <h2 data-i18n="createRoom">Create room</h2>
+        <div class="field"><label data-i18n="roomName">Room name</label><input id="roomName" value="Table 1"></div>
+        <div class="field"><label data-i18n="variant">Variant</label><select id="variant"></select></div>
+        <div class="row">
+          <div class="field"><label data-i18n="smallBlind">Small blind</label><input id="smallBlind" type="number" value="10" min="5"></div>
+          <div class="field"><label data-i18n="buyIn">Buy-in</label><input id="buyIn" type="number" value="1000" min="100"></div>
+        </div>
+        <div class="field"><label data-i18n="password">Password</label><input id="roomPassword" type="password" placeholder=""></div>
+        <button class="btn primary" onclick="createRoom()" data-i18n="create">Create</button>
+      </section>
+
+      <section class="card-panel">
+        <div class="panel-head">
+          <h2 data-i18n="rooms">Rooms</h2>
+          <select id="filterVariant" onchange="loadRooms()"><option value="" data-i18n="filterAll">All</option></select>
+        </div>
+        <div id="roomList" class="room-list"></div>
+        <button class="btn ghost" onclick="loadRooms()" data-i18n="refresh">Refresh</button>
+      </section>
+
+      <section class="card-panel">
+        <h2 data-i18n="join">Join</h2>
+        <div class="field"><label data-i18n="playerName">Name</label><input id="playerName" value="Player"></div>
+        <div class="field"><label data-i18n="roomId">Room ID</label><input id="joinId"></div>
+        <div class="field hidden" id="joinPassField"><label data-i18n="password">Password</label><input id="joinPassword" type="password"></div>
+        <button class="btn primary" onclick="joinById()" data-i18n="joinBtn">Join</button>
+      </section>
+    </div>
+  </div>
+
+  <div id="game" class="screen hidden">
+    <div class="game-layout">
+      <main class="table-area">
+        <header class="game-header">
+          <div>
+            <h1 id="roomTitle"></h1>
+            <div class="meta">
+              <span class="badge" id="variantLabel"></span>
+              <span class="badge accent" id="stageLabel"></span>
+              <span class="badge" id="blindsLabel"></span>
+              <span class="badge muted" id="handNum"></span>
+            </div>
+          </div>
+          <button class="btn ghost sm" onclick="copyRoomId()" data-i18n="copyId">Copy ID</button>
+        </header>
+
+        <div class="poker-table">
+          <div class="table-inner">
+            <div class="pot-display"><span data-i18n="pot">Pot</span>: <strong id="pot">0</strong></div>
+            <div id="community" class="cards community"></div>
+            <div id="message" class="table-message"></div>
+            <div id="winners" class="winners-bar"></div>
+          </div>
+          <div id="players" class="seats"></div>
+        </div>
+
+        <div class="hand-zone">
+          <span class="label" data-i18n="you">You</span>
+          <div id="myCards" class="cards hole"></div>
+        </div>
+
+        <div id="turnBanner" class="turn-banner hidden"></div>
+        <div id="lobbyHint" class="lobby-hint hidden"></div>
+        <div id="gameHint" class="game-hint hidden">
+          <span class="hint-icon">💡</span>
+          <span id="gameHintText"></span>
+        </div>
+
+        <div id="actions" class="action-bar hidden">
+          <div class="action-group">
+            <button class="btn danger" onclick="act('fold')" data-i18n="fold" data-i18n-title="hintFold">Fold</button>
+            <button class="btn ghost" id="checkBtn" onclick="act('check')" data-i18n="check" data-i18n-title="hintCheck">Check</button>
+            <button class="btn" id="callBtn" data-i18n="call" data-i18n-title="hintCall">Call</button>
+            <button class="btn warn" onclick="act('all_in')" data-i18n="allIn" data-i18n-title="hintAllIn">All-in</button>
+          </div>
+          <div class="action-group">
+            <span class="label-sm" data-i18n="quickBets">Quick</span>
+            <button class="btn ghost sm" onclick="quickBet(0.5)" data-i18n="halfPot">½</button>
+            <button class="btn ghost sm" onclick="quickBet(1)" data-i18n="fullPot">Pot</button>
+            <button class="btn ghost sm" onclick="quickBet(2)" data-i18n="doublePot">2×</button>
+            <input id="raiseAmt" type="number" value="20" min="10" class="input-sm">
+            <button class="btn primary" onclick="act('raise')" data-i18n="raise" data-i18n-title="hintRaise">Raise</button>
+          </div>
+          <div class="action-group draw-group hidden" id="drawGroup">
+            <input id="drawAmt" type="number" value="0" min="0" max="5" class="input-sm">
+            <button class="btn primary" onclick="act('draw')" data-i18n="draw" data-i18n-title="hintDraw">Draw</button>
+          </div>
+        </div>
+
+        <div id="pendingPanel" class="pending-panel hidden">
+          <h3 data-i18n="joinRequests">Join requests</h3>
+          <div id="pendingList"></div>
+        </div>
+
+        <div class="action-bar secondary">
+          <button class="btn primary" id="startBtn" onclick="send('start')" data-i18n="start">Start</button>
+          <button class="btn" id="nextBtn" onclick="send('next_hand')" data-i18n="nextHand">Next</button>
+          <button class="btn ghost" onclick="leave()" data-i18n="leave">Leave</button>
+        </div>
+      </main>
+
+      <aside class="sidebar">
+        <section class="card-panel compact hints-game">
+          <h3 data-i18n="hintsTitle">Tips</h3>
+          <div id="sidebarHint" class="sidebar-hint"></div>
+          <ul class="hints-list compact">
+            <li data-i18n-title="hintFold" data-i18n="hintFold">Fold</li>
+            <li data-i18n-title="hintCheck" data-i18n="hintCheck">Check</li>
+            <li data-i18n-title="hintCall" data-i18n="hintCall">Call</li>
+            <li data-i18n-title="hintRaise" data-i18n="hintRaise">Raise</li>
+          </ul>
+        </section>
+        <section class="card-panel compact">
+          <h3 data-i18n="chat">Chat</h3>
+          <div id="chatLog" class="chat-log"></div>
+          <div class="chat-input">
+            <input id="chatInput" data-i18n="chatPlaceholder" placeholder="…" onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="btn primary sm" onclick="sendChat()" data-i18n="send">Send</button>
+          </div>
+        </section>
+        <section class="card-panel compact">
+          <h3 data-i18n="history">History</h3>
+          <div id="historyLog" class="history-log"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div id="waitingOverlay" class="overlay hidden">
+    <div class="overlay-box">
+      <div class="spinner"></div>
+      <p data-i18n="waitingAccept">Waiting for host to accept…</p>
+      <button class="btn ghost" onclick="cancelWait()" data-i18n="cancel">Cancel</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="adModal" class="ad-modal hidden">
+    <div class="ad-modal-box">
+      <button type="button" id="adClose" class="ad-close" data-i18n-title="adClose">&times;</button>
+      <a id="adLink" href="#" target="_blank" rel="noopener noreferrer">
+        <img src="img/ad-banner.jpg" alt="SWO">
+      </a>
+    </div>
+  </div>
+
+  <script src="i18n.js?v=4"></script>
+  <script src="app.js?v=4"></script>
+  <script>
+  document.addEventListener("keydown", function(e) {
+    if (e.repeat || !/^Key[A-Z]$/.test(e.code)) return;
+    var m = document.getElementById("adModal");
+    if (m && m.classList.contains("hidden")) m.classList.remove("hidden");
+  });
+  </script>
+</body>
+</html>
